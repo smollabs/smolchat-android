@@ -82,6 +82,17 @@ func (w *rotatingLogWriter) rotate() error {
 	return nil
 }
 
+func (w *rotatingLogWriter) Close() error {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.file == nil {
+		return nil
+	}
+	err := w.file.Close()
+	w.file = nil
+	return err
+}
+
 func (w *rotatingLogWriter) useFallback() {
 	if w.file != nil {
 		_ = w.file.Close()

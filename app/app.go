@@ -33,6 +33,7 @@ type App struct {
 	Runtime   *Runtime
 
 	invalidate func()
+	logWriter  *rotatingLogWriter
 
 	mu            sync.Mutex
 	device        DeviceInfo
@@ -74,7 +75,7 @@ func New(o Options) (*App, error) {
 		log.SetOutput(logWriter)
 	}
 
-	a := &App{Paths: paths, invalidate: o.Invalidate, online: -1}
+	a := &App{Paths: paths, invalidate: o.Invalidate, online: -1, logWriter: logWriter}
 
 	if a.Settings, err = OpenSettings(paths.Settings); err != nil {
 		log.Printf("settings: %v", err)
@@ -97,6 +98,9 @@ func (a *App) Close() {
 	a.Downloads.PauseAll()
 	a.Runtime.Unload()
 	a.Store.Close()
+	if a.logWriter != nil {
+		_ = a.logWriter.Close()
+	}
 }
 
 // Invalidate requests a redraw.

@@ -204,13 +204,3 @@ func writeJSONAtomic(path string, v any) (err error) {
 	}
 	return syncDir(filepath.Dir(path)) // make the rename itself durable
 }
-
-// syncDir flushes a directory so a rename inside it survives a crash.
-func syncDir(dir string) error {
-	d, err := os.Open(dir)
-	if err != nil {
-		return err
-	}
-	defer d.Close()
-	return d.Sync()
-}

@@ -274,7 +274,7 @@ func (s *SettingsScreen) Layout(gtx C, u *UI) D {
 			fmt.Sprintf("%s can be removed", app.HumanBytes(bytes)),
 			func(gtx C) D {
 				if bytes == 0 {
-					return Lbl(th, 13, th.Pal.TextMuted, font.Regular, "Nothing to clean up").Layout(gtx)
+					return Lbl(th, 13, th.Pal.TextMuted, font.Normal, "Nothing to clean up").Layout(gtx)
 				}
 				return Button{Kind: BtnDanger, Text: "Clean up", Icon: ic.Delete, Small: true}.Layout(gtx, th, &s.cleanupOrphans)
 			})

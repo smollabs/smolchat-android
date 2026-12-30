@@ -177,13 +177,13 @@ func history(system string, msgs []Message) []ChatMessage {
 		if m.StopReason == "error" || strings.TrimSpace(m.Content) == "" {
 			continue
 		}
-		out = append(out, ChatMessage{Role: m.Role, Content: stripThink(m.Content)})
+		out = append(out, ChatMessage{Role: m.Role, Content: StripThink(m.Content)})
 	}
 	return out
 }
 
-// stripThink removes <think>…</think> reasoning so it is not fed back.
-func stripThink(s string) string {
+// StripThink removes <think>…</think> reasoning from a message.
+func StripThink(s string) string {
 	for {
 		i := strings.Index(s, "<think>")
 		if i < 0 {

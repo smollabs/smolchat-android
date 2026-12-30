@@ -3,13 +3,11 @@ package ui
 import (
 	"fmt"
 	"image"
-	"io"
 	"strings"
 	"time"
 
 	"gioui.org/f32"
 	"gioui.org/font"
-	"gioui.org/io/clipboard"
 	"gioui.org/io/key"
 	"gioui.org/layout"
 	"gioui.org/op"
@@ -457,7 +455,7 @@ func (c *ChatScreen) assistant(gtx C, u *UI, view app.ChatView, m app.Message, l
 	st := c.state(m.ID)
 	streaming := last && view.Streaming
 	if st.copy.Clicked(gtx) {
-		gtx.Execute(clipboard.WriteCmd{Type: "application/text", Data: io.NopCloser(strings.NewReader(m.Content))})
+		copyText(gtx, app.StripThink(m.Content))
 		st.copiedAt = gtx.Now
 		a.Notify("Copied to clipboard", false)
 	}

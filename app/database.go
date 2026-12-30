@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/mattn/go-sqlite3"
@@ -94,8 +95,10 @@ func OpenStore(path string) (*Store, error) {
 
 func (s *Store) Close() error { return s.db.Close() }
 
+var conversationIDSequence atomic.Uint64
+
 func newID() string {
-	return fmt.Sprintf("c%x", time.Now().UnixNano())
+	return fmt.Sprintf("c%x%x", time.Now().UnixNano(), conversationIDSequence.Add(1))
 }
 
 func ms(t time.Time) int64 { return t.UnixMilli() }

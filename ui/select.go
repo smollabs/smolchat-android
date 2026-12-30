@@ -44,6 +44,10 @@ func (m *MessageActions) Show(msg app.Message, last bool) {
 func (m *MessageActions) Layout(gtx C, u *UI) {
 	th, a := u.th, u.a
 	text := m.msg.Content
+	assistant := m.msg.Role == "assistant"
+	if assistant {
+		text = app.StripThink(text)
+	}
 	if m.copy.Clicked(gtx) {
 		m.open = false
 		copyText(gtx, text)
@@ -71,7 +75,6 @@ func (m *MessageActions) Layout(gtx C, u *UI) {
 		m.open = false
 		u.chat.usePrompt(text)
 	}
-	assistant := m.msg.Role == "assistant"
 	m.layout(gtx, u, func(gtx C) D {
 		rows := []layout.FlexChild{
 			layout.Rigid(func(gtx C) D {
