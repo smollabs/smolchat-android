@@ -74,6 +74,8 @@ type Downloader struct {
 	// confirm the catalog still matches the repository before downloading.
 	// Nil skips the check.
 	TreeURL func(ModelSpec) string
+	// FreeSpace reports available bytes on the target volume (overridable in tests).
+	FreeSpace func(string) int64
 	// Retries per file before a download is reported as failed.
 	Retries   int
 	onChange  func()
@@ -112,7 +114,8 @@ func NewDownloader(p Paths, m *ModelManager, onChange func(), keepAlive func(boo
 				IdleConnTimeout:       60 * time.Second,
 			},
 		},
-		URLFor: ModelSpec.FileURL,
+		URLFor:    ModelSpec.FileURL,
+		FreeSpace: FreeSpace,
 		TreeURL: func(m ModelSpec) string {
 			return fmt.Sprintf("https://huggingface.co/api/models/%s/tree/%s", m.Repo, m.Revision)
 		},
@@ -204,16 +207,39 @@ func (d *Downloader) Start(spec ModelSpec) error {
 	if d.models.IsInstalled(spec.ID) {
 		return nil
 	}
-	need := spec.DownloadSize() - d.PartialBytes(spec) + 64<<20
-	if free := FreeSpace(d.paths.Root); free > 0 && free < need {
-		return fmt.Errorf("%w: %s needs %s, %s free", ErrInsufficientStorage, spec.Name, HumanBytes(need), HumanBytes(free))
-	}
 
+	// Serialize the storage check with job reservation so two quick starts
+	// cannot both consume the same free-space budget.
 	d.mu.Lock()
 	if j, ok := d.jobs[spec.ID]; ok && j.prog.Active() {
 		d.mu.Unlock()
 		return nil
 	}
+
+	need := spec.DownloadSize() - d.PartialBytes(spec)
+	if need < 0 {
+		need = 0
+	}
+	need += 64 << 20 // retain the existing safety margin
+	for id, j := range d.jobs {
+		if id == spec.ID || !j.prog.Active() {
+			continue
+		}
+		remaining := j.prog.Total - j.prog.Downloaded
+		if remaining > 0 {
+			need += remaining
+		}
+	}
+
+	freeSpace := d.FreeSpace
+	if freeSpace == nil {
+		freeSpace = FreeSpace
+	}
+	if free := freeSpace(d.paths.Root); free > 0 && free < need {
+		d.mu.Unlock()
+		return fmt.Errorf("%w: %s needs %s including active downloads, %s free", ErrInsufficientStorage, spec.Name, HumanBytes(need), HumanBytes(free))
+	}
+
 	ctx, cancel := context.WithCancel(context.Background())
 	j := &dlJob{cancel: cancel, prog: DownloadProgress{ModelID: spec.ID, Status: DLQueued, Total: spec.DownloadSize()}}
 	d.jobs[spec.ID] = j
